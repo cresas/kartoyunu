@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Etkileşimli Noktalama Kartları</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      background-color: #f0f8ff;
+      flex-direction: column;
+    }
+
+    .card-container {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr); /* 4 kart yan yana */
+      gap: 20px; /* Kartlar arasındaki boşluk */
+      justify-content: center;
+      row-gap: 40px; /* Satır aralarındaki boşluk */
+      padding: 10px;
+      width: 100%;
+      max-width: 1200px;
+    }
+
+    .card {
+      width: 100%; /* Kart genişliğini %100 yapıyoruz */
+      max-width: 200px; /* Kartların genişliğini sınırlıyoruz */
+      height: 280px; /* Kart yüksekliği */
+      perspective: 1000px;
+      cursor: pointer;
+      transition: box-shadow 0.3s ease-in-out;
+      display: flex;
+      flex-direction: column; /* İçeriği dikey olarak hizalıyoruz */
+      justify-content: center; /* Kart içeriğini düzgün yerleştir */
+      text-align: center; /* Yazıyı yatayda ortalıyoruz */
+      margin: 0 auto; /* Kartı ortalamak için */
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      text-align: center;
+      transition: transform 0.6s;
+      transform-style: preserve-3d;
+    }
+
+    .card.flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+ .card-front,
+.card-back {
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #333;
+  border-radius: 12px;
+  background: white;
+  padding: 10px;
+  box-sizing: border-box;
+
+  /* Eklediklerim */
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+    .card-front {
+      background-color: #ffdf91;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+      flex-direction: column;
+      background-color: #ffffff;
+    }
+
+    .sentence {
+      font-size: 14px; /* Yazı boyutunu biraz daha küçük yapıyoruz */
+      margin-bottom: 12px;
+      text-align: center; /* Metni ortalıyoruz */
+      overflow-wrap: break-word; /* Uzun kelimelerin kırılmasını sağlıyoruz */
+      padding-left: 10px; /* Soldan boşluk */
+      padding-right: 10px; /* Sağdan boşluk */
+      width: calc(100% - 20px); /* Padding ile hesaplanan genişliği düzeltiyoruz */
+    }
+
+    .options button {
+      margin: 4px;
+      padding: 8px 12px;
+      font-size: 18px;
+      border-radius: 6px;
+      border: 1px solid #888;
+      cursor: pointer;
+      background-color: #eef;
+    }
+
+    .options button.correct {
+      background-color: #c4f2c4;
+    }
+
+    .options button.incorrect {
+      background-color: #f2c4c4;
+    }
+
+    .congratulations {
+      font-size: 24px;
+      font-weight: bold;
+      color: green;
+      text-align: center;
+      display: none; /* Başlangıçta gizli */
+      position: fixed;
+      bottom: 10%; /* Kartların %10 altında sabit yerleştiriliyor */
+      left: 50%;
+      transform: translateX(-50%); /* Yatayda tam ortalama */
+      width: 100%;
+    }
+
+    /* Mobil Uyumluluk */
+    @media (max-width: 768px) {
+      .card-container {
+        grid-template-columns: repeat(2, 1fr); /* 2 kart yan yana */
+        gap: 15px; /* Kartlar arasındaki boşluk azalacak */
+      }
+
+      .card {
+        height: auto; /* Yüksekliği otomatik olarak ayarlayacak */
+      }
+    }
+
+    @media (max-width: 480px) {
+      .card-container {
+        grid-template-columns: 1fr; /* Sadece 1 kart gösterecek */
+        gap: 10px; /* Kartlar arasındaki boşluk daha da azalacak */
+        padding: 0 10px; /* Etrafında biraz boşluk bırak */
+      }
+
+      .card {
+        height: auto; /* Yüksekliği otomatik olarak ayarlayacak */
+      }
+
+      .sentence {
+        font-size: 12px; /* Mobilde yazı boyutunu biraz daha küçük yapıyoruz */
+      }
+
+      .options button {
+        font-size: 16px; /* Mobilde buton font boyutunu küçük yapıyoruz */
+        padding: 6px 10px; /* Mobilde butonları biraz daha küçük yapıyoruz */
+      }
+    }
+
+  </style>
+</head>
+<body>
+
+<div class="card-container">
+  <script>
+    // Ses dosyalarının yerel yolu
+    const correctSound = new Audio('assets/true.mp3');
+    const incorrectSound = new Audio('assets/false.mp3');
+    const flipSound = new Audio('assets/flip.mp3');
+    const flip2Sound = new Audio('assets/flip2.mp3');
+    const conqSound = new Audio('assets/conq.mp3');
+
+    const cardsData = [
+      {sentence: "Atatürk, çocukları çok severdi (…) ", options: ["?", ".", "!"], answer: "."},
+      {sentence: "Silah taşıyamazsam size mermi taşı(…)", options: [".", ",", "-"], answer: "-"},
+      {sentence: "1 (…) sınıfa başladığımda kimseyi tanımıyordum.", options: [",", ".", "-"], answer: "."},
+      {sentence: "Ayşe (…) Hasan (…) Duygu ve ben poster hazırladık.", options: ["-", ".", ","], answer: ","},
+      {sentence: "KAL(…)Bİ(…)MİZ(…)DE(…)SİN", options: ["-", ".", ","], answer: "-"},
+      {sentence: "Tüh (…) O kadar da hazırlık yapmıştık.", options: ["?", "!", ","], answer: "!"},
+      {sentence: "Yarın 09(…)05’te çelenk koymaya gideceğiz.", options: [".", ",", "-"], answer: "."},
+      {sentence: "Bayrak törenlerinde hangi marş okunur (…) ", options: ["!", ".", "?"], answer: "?"},
+    ];
+
+    cardsData.forEach((card, index) => {
+      document.querySelector('.card-container').innerHTML += `
+      <div class="card" onclick="flipCard(this)" ontouchstart="flipCard(this)">
+        <div class="card-inner">
+          <div class="card-front">Kart ${index + 1}</div>
+          <div class="card-back">
+            <div class="sentence">${card.sentence}</div>
+            <div class="options">
+              ${card.options.map(opt => `<button onclick="checkAnswer(event, '${opt}', '${card.answer}', this)">${opt}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>`;
+    });
+
+    let isFlipping = false; // Kart çevrilmesini kontrol etmek için bir bayrak
+
+    function flipCard(cardElement) {
+      if (cardElement.classList.contains('answered') || isFlipping) return; // Zaten cevaplanmışsa veya animasyon hali varsa işlem yapma
+
+      isFlipping = true; // Kart çevrilmeye başlandı
+
+      setTimeout(() => {
+        cardElement.classList.toggle('flipped');
+        flipSound.play(); // Kart çevirme sesi
+      }, 200); // 200ms gecikme ekledik
+
+      // 200ms sonra animasyonu bitirip bayrağı sıfırlıyoruz
+      setTimeout(() => {
+        isFlipping = false;
+      }, 600); // Animasyon süresi kadar bekle
+    }
+
+    function checkAnswer(event, selected, correct, button) {
+      event.stopPropagation();
+      const options = button.parentElement.querySelectorAll('button');
+
+      // Eğer daha önce doğru veya yanlış yapıldıysa kart tekrar dönmesin
+      if (button.classList.contains('correct') || button.classList.contains('incorrect')) {
+        return;
+      }
+
+      options.forEach(btn => btn.disabled = true);  // Seçenekleri devre dışı bırak
+
+      if (selected === correct) {
+        button.classList.add('correct');
+        correctSound.play(); // Doğru cevap sesi
+        button.closest('.card').classList.add('answered');
+        // Doğru cevaptan sonra yeşil glow efekti ekle
+        button.closest('.card').style.boxShadow = '0 0 15px 5px rgba(0, 255, 0, 0.6)';
+      } else {
+        button.classList.add('incorrect');
+        incorrectSound.play(); // Yanlış cevap sesi
+        flip2Sound.play(); // Yanlış cevapla flip2 sesi çalsın
+
+        // Sadece yanlış cevapta kartı çevir
+        setTimeout(() => {
+          button.closest('.card').classList.remove('flipped'); // Kart geri dönsün
+        }, 200); // Kartın ters dönmesi için biraz bekleyelim
+
+        setTimeout(() => {
+          // Yanlış cevap verildikten sonra kırmızı renk sıfırlanacak
+          options.forEach(btn => btn.classList.remove('incorrect')); // Kırmızı rengi kaldır
+          options.forEach(btn => btn.disabled = false); // Seçenekleri yeniden aktif hale getir
+        }, 600); // Animasyon süresi kadar bekle
+      }
+
+      // Tüm kartlar doğru cevaplanınca conq.mp3 çalacak
+      const allAnswered = document.querySelectorAll('.card.answered').length === cardsData.length;
+      if (allAnswered) {
+        conqSound.play(); // Tüm kartlar doğru cevaplansın
+        showCongratulations(); // "Tebrikler" mesajını göster
+      }
+    }
+
+    function showCongratulations() {
+      const congratulationsMessage = document.createElement('div');
+      congratulationsMessage.classList.add('congratulations');
+      congratulationsMessage.innerText = 'Tebrikler! Tüm soruları doğru cevapladınız!';
+      
+      // "Tebrikler" yazısını card-container içine ekliyoruz
+      document.querySelector('.card-container').appendChild(congratulationsMessage);
+      
+      // Yazıyı göstermek için 'display' özelliğini değiştirelim
+      congratulationsMessage.style.display = 'block';
+    }
+  </script>
+</div>
+
+</body>
+</html>

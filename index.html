@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Kart Oyunu</title>
+  <style>
+    :root{
+      --card-max-width: 200px;
+      --card-aspect-w: 5;
+      --card-aspect-h: 7;
+      --accent-green: #2e7d32; /* koyu yeşil metin */
+      --accent-green-bg: #e8f5e9; /* açık yeşil arka plan */
+      --accent-green-border: #c8e6c9; /* yeşil sınır */
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background-color: #f0f8ff;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 18px 12px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .card-container{
+      width:100%;
+      max-width:1200px;
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:20px;
+      row-gap:40px;
+      justify-items:center;
+      padding-top: 15%;
+    }
+
+    .card{
+      width:100%;
+      max-width: var(--card-max-width);
+      aspect-ratio: calc(var(--card-aspect-w) / var(--card-aspect-h));
+      perspective:1000px;
+      cursor:pointer;
+      margin:0 auto;
+      position:relative;
+      display:block;
+      user-select:none;
+    }
+
+    @supports not (aspect-ratio: 1/1) {
+      .card { height: 0; }
+      .card::before{
+        content: "";
+        display:block;
+        padding-top: calc( (var(--card-aspect-h) / var(--card-aspect-w)) * 100% );
+      }
+    }
+
+    .card-inner{
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+      transition: transform 0.6s;
+      transform-style: preserve-3d;
+      border-radius:12px;
+    }
+
+    .card.flipped .card-inner{
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position:absolute;
+      inset:0;
+      backface-visibility:hidden;
+      -webkit-backface-visibility:hidden;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      border:2px solid #333;
+      border-radius:12px;
+      background:white;
+      padding:10px;
+      box-sizing:border-box;
+      overflow:hidden;
+    }
+
+    .card-front{
+      background-color:#ffdf91;
+      font-weight:bold;
+      font-size:16px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    .card-back{
+      transform:rotateY(180deg);
+      background:#ffffff;
+      flex-direction:column;
+      gap:8px;
+      align-items:stretch;
+    }
+
+    .sentence{
+      font-size:14px;
+      text-align:center;
+      overflow:auto;
+  
+      line-height:1.2;
+      flex:1 1 auto;
+    }
+
+    .options{
+      display:flex;
+      justify-content:center;
+      gap:6px;
+      flex-wrap:wrap;
+      padding-top:6px;
+      flex:0 0 auto;
+    }
+
+    .options button{
+      margin:4px;
+      padding:8px 12px;
+      font-size:18px;
+      border-radius:6px;
+      border:1px solid #888;
+      cursor:pointer;
+      background-color:#eef;
+      min-width:44px;
+      height:44px;
+      line-height:1;
+      touch-action: manipulation;
+    }
+
+    .options button.correct{
+      background-color:#c4f2c4 !important;
+    }
+
+    .options button.incorrect{
+      background-color:#f2c4c4 !important;
+    }
+
+    .card.answered {
+      pointer-events: none;
+      opacity:1;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.12), 0 0 15px 5px rgba(0,255,0,0.18);
+    }
+
+    /* inline tebrik kutusu (kartların hemen altında gösterilecek) */
+    .inline-congrats {
+      display: none; /* başta gizli */
+      margin-top: 18px;
+      width: calc(100% - 24px);
+      max-width: 900px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--accent-green-border);
+      background: linear-gradient(180deg, var(--accent-green-bg), #f7fff7);
+      color: var(--accent-green);
+      font-weight: 700;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(46,125,50,0.08);
+      box-sizing: border-box;
+    }
+
+    /* responsive küçük ekranlarda daha geniş görünsün/ortala */
+    @media (max-width: 480px) {
+      .inline-congrats {
+        width: calc(100% - 20px);
+        margin-top: 12px;
+        padding: 12px 14px;
+        font-size: 15px;
+      }
+    }
+
+    /* Responsive grid ayarları */
+    @media (max-width: 1200px) {
+      .card-container { grid-template-columns: repeat(3, 1fr); gap:18px; }
+      :root { --card-max-width: 180px; }
+    }
+
+    @media (max-width: 768px) {
+      .card-container { grid-template-columns: repeat(2, 1fr); gap:15px; }
+      :root { --card-max-width: 220px; }
+      body { padding-top: 20px; }
+    }
+
+    @media (max-width: 480px) {
+      .card-container { grid-template-columns: 1fr; gap:10px; padding:0 10px; }
+      :root { --card-max-width: 340px; }
+      .sentence { font-size:13px; }
+      .options button { font-size:16px; padding:6px 10px; height:40px; min-width:40px; }
+      body { padding-top: 26px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card-container" id="cardContainer"></div>
+
+  <!-- Kartların hemen altında görünecek tebrik kutusu -->
+  <div class="inline-congrats" id="inlineCongrats" role="status" aria-live="polite">
+    Tebrikler! Tüm soruları doğru cevapladınız!
+  </div>
+
+  <script>
+    // Sesler (opsiyonel)
+    const correctSound = new Audio('assets/true.mp3');
+    const incorrectSound = new Audio('assets/false.mp3');
+    const flipSound = new Audio('assets/flip.mp3');
+    const flip2Sound = new Audio('assets/flip2.mp3');
+    const conqSound = new Audio('assets/conq.mp3');
+
+    const cardsData = [
+      {sentence: "Atatürk, çocukları çok severdi (…) ", options: ["?", ".", "!"], answer: "."},
+      {sentence: "Silah taşıyamazsam size mermi taşırım(…)", options: [".", ",", "-"], answer: "."},
+      {sentence: "1 (…) sınıfa başladığımda kimseyi tanımıyordum.", options: [",", ".", "-"], answer: "."},
+      {sentence: "Ayşe (…) Hasan (…) Duygu ve ben poster hazırladık.", options: ["-", ".", ","], answer: ","},
+      {sentence: "KAL(…)Bİ(…)MİZ(…)DE(…)SİN", options: ["-", ".", ","], answer: "-"},
+      {sentence: "Tüh (…) O kadar da hazırlık yapmıştık.", options: ["?", "!", ","], answer: "!"},
+      {sentence: "Yarın 09(…)05’te çelenk koymaya gideceğiz.", options: [".", ",", "-"], answer: "."},
+      {sentence: "Bayrak törenlerinde hangi marş okunur (…) ", options: ["!", ".", "?"], answer: "?"}
+    ];
+
+    const container = document.getElementById('cardContainer');
+    const inlineCongrats = document.getElementById('inlineCongrats');
+
+    // Kartları oluştur 
+    cardsData.forEach((card, idx) => {
+      const cardEl = document.createElement('div');
+      cardEl.className = 'card';
+      cardEl.dataset.index = idx;
+
+      const inner = document.createElement('div');
+      inner.className = 'card-inner';
+
+      const front = document.createElement('div');
+      front.className = 'card-face card-front'; 
+      front.textContent = ` ${idx + 1}`;   
+    // KART NO
+
+      const back = document.createElement('div');
+      back.className = 'card-face card-back';
+
+      const sentenceDiv = document.createElement('div');
+      sentenceDiv.className = 'sentence';
+      sentenceDiv.innerHTML = card.sentence;
+
+      const optionsDiv = document.createElement('div');
+      optionsDiv.className = 'options';
+
+      card.options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = opt;
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          checkAnswer(ev, opt, card.answer, btn);
+        });
+        optionsDiv.appendChild(btn);
+      });
+
+      back.appendChild(sentenceDiv);
+      back.appendChild(optionsDiv);
+
+      inner.appendChild(front);
+      inner.appendChild(back);
+      cardEl.appendChild(inner);
+      container.appendChild(cardEl);
+
+      // pointerdown: buton içindeyse flip yapma
+      cardEl.addEventListener('pointerdown', (e) => {
+        if (e.target.closest && e.target.closest('button')) return;
+        if (cardEl.classList.contains('answered')) return;
+        if (!cardEl._isFlipping) {
+          cardEl._isFlipping = true;
+          flipSound.play().catch(()=>{/* ignore autoplay errors */});
+          cardEl.classList.toggle('flipped');
+          setTimeout(()=>{ cardEl._isFlipping = false; }, 600);
+        }
+      });
+    });
+
+    // Cevap kontrolü
+    function checkAnswer(event, selected, correct, button){
+      const options = button.parentElement.querySelectorAll('button');
+      if (button.classList.contains('correct') || button.classList.contains('incorrect')) return;
+      options.forEach(b => b.disabled = true);
+
+      const cardEl = button.closest('.card');
+
+      if (selected === correct){
+        button.classList.add('correct');
+        correctSound.play().catch(()=>{});
+        // DOĞRU: kart arka yüzde kalsın ve kilitlensin
+        cardEl.classList.add('answered');
+        // butonları devre dışı bırak (zaten disabled true)
+      } else {
+        button.classList.add('incorrect');
+        incorrectSound.play().catch(()=>{});
+        flip2Sound.play().catch(()=>{});
+        setTimeout(() => {
+          cardEl.classList.remove('flipped');
+        }, 200);
+        setTimeout(() => {
+          options.forEach(btn => btn.classList.remove('incorrect'));
+          options.forEach(btn => btn.disabled = false);
+        }, 600);
+      }
+
+      // Tüm kartlar doğru mu?
+      const correctCount = document.querySelectorAll('.card.answered').length;
+      if (correctCount === cardsData.length){
+        // tebrik mesajını göster
+        showInlineCongrats();
+      }
+    }
+
+    function showInlineCongrats(){
+      // göster, erişilebilirlik için aria-live ile okunmasını sağla
+      inlineCongrats.style.display = 'block';
+      inlineCongrats.classList.add('visible');
+      // opsiyonel: tebrik sesi
+      conqSound.play().catch(()=>{});
+      // görünürken sayfayı tebrik kutusuna kaydır (özellikle mobilde kullanıcı görsün)
+      setTimeout(() => {
+        inlineCongrats.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 120);
+    }
+  </script>
+</body>
+</html>
